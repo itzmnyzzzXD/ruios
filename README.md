@@ -55,7 +55,7 @@ Anthropic and Google Gemini remain separate built-in providers.
 
 ## RuiOS visual identity
 
-The app icon source is in **branding/RuiOS-AppIcon.svg**. The build script renders it as the 1024×1024 iOS app icon. The global editor palette is changed to the RuiOS Midnight charcoal/violet theme while leaving the engine's editing, rendering, physics and file-format logic in the upstream source.
+The app icon source is in **branding/RuiOS-AppIcon.svg**. The build script renders it as the 1024×1024 iOS app icon. The global editor palette and shared layout metrics are changed to the RuiOS Midnight charcoal/violet theme with softer panel corners, wider spacing and taller tabs, while leaving the engine's editing, rendering, physics and file-format logic in the upstream source. The pre-build check also verifies that the iOS keyboard bridge keeps its text-entry hooks and code-friendly input traits.
 
 ## License and attribution
 

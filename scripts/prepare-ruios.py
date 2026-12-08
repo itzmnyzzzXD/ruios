@@ -40,6 +40,14 @@ PALETTE = {
     "DEVICE_BEZEL_FEATURE": (26, 23, 32),
     "DEVICE_CHIP_BG": (34, 29, 45),
 }
+METRICS = {
+    "CORNER_RADIUS_WINDOW": ("u8", "10"),
+    "CORNER_RADIUS_WIDGET": ("u8", "7"),
+    "ITEM_SPACING": ("[f32; 2]", "[8.0, 6.0]"),
+    "BUTTON_PADDING": ("[f32; 2]", "[9.0, 4.0]"),
+    "TAB_BAR_HEIGHT": ("f32", "30.0"),
+    "DOCK_SEPARATOR_WIDTH": ("f32", "1.0"),
+}
 
 PROVIDER_PRESETS = [
     ("OpenAI", "https://api.openai.com/v1"),
@@ -129,6 +137,15 @@ def patch_theme(path: Path) -> None:
             )
             if expected not in source:
                 raise RuntimeError(f"Could not patch theme token {name} in {path}")
+
+    for name, (declared_type, value) in METRICS.items():
+        pattern = re.compile(
+            rf"(pub const {re.escape(name)}: {re.escape(declared_type)} = )[^;]+;"
+        )
+        expected = f"pub const {name}: {declared_type} = {value};"
+        source, count = pattern.subn(rf"\g<1>{value};", source, count=1)
+        if count != 1 and expected not in source:
+            raise RuntimeError(f"Could not patch theme metric {name} in {path}")
 
     source = source.replace(
         "Original compile-time Studio Dark default tokens",
@@ -228,7 +245,25 @@ def main() -> None:
     if missing_presets:
         raise SystemExit("AI endpoint presets were not applied: " + ", ".join(missing_presets))
 
-    print("RuiOS branding, theme, AI presets and Roblox document declarations are ready.")
+    bridge = (upstream / "tools/ios/Sources/IosBridge.swift").read_text(encoding="utf-8")
+    required_input_traits = [
+        "func configureTextInputTraitsIfNeeded",
+        "installInputHooksIfNeeded()",
+        "autocapitalizationType",
+        "autocorrectionType",
+        "spellCheckingType",
+        "smartQuotesType",
+        "smartDashesType",
+        "smartInsertDeleteType",
+    ]
+    missing_input_traits = [token for token in required_input_traits if token not in bridge]
+    if missing_input_traits:
+        raise SystemExit(
+            "The iOS text-input bridge is missing required keyboard handling: "
+            + ", ".join(missing_input_traits)
+        )
+
+    print("RuiOS branding, theme, AI presets, Roblox formats and iOS text input checks passed.")
 
 
 if __name__ == "__main__":

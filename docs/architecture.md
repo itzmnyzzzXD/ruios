@@ -21,7 +21,7 @@ The scripts directory contains the reproducible overlay applied to the upstream 
 - The editor's central palette defaults are changed to RuiOS Midnight.
 - The Assistant's existing OpenAI-compatible configuration receives named endpoint presets.
 
-The overlay deliberately does not replace the Rust execution, scene graph, renderer, physics, signing, persistence, or iOS bridge logic.
+The pre-build audit verifies that the existing iOS text-input hooks and code-friendly keyboard traits remain present. The overlay deliberately does not replace the Rust execution, scene graph, renderer, physics, signing, persistence, or iOS bridge logic.
 
 ## AI provider behavior
 
