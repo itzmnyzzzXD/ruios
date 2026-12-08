@@ -1,0 +1,7 @@
+[submodule "sources/android-fork"]
+	path = sources/android-fork
+	url = https://github.com/GoyDevv/Rustudio-Android.git
+
+[submodule "sources/rustudio-upstream"]
+	path = sources/rustudio-upstream
+	url = https://github.com/rustudio-org/rustudio.git
