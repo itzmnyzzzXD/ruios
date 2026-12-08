@@ -1,0 +1,9 @@
+# Local build output
+build/
+.DS_Store
+*.xcuserstate
+DerivedData/
+*.xcworkspace/
+*.xcodeproj/xcuserdata/
+# Rust build output inside submodules
+sources/**/target/

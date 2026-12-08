@@ -1,0 +1,61 @@
+name: RuiOS iOS IPA
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-ipa:
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out RuiOS and source submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install build tools
+        run: brew install xcodegen librsvg
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: sources/rustudio-upstream
+
+      - name: Apply RuiOS overlay and build IPA
+        env:
+          IOS_BUNDLE_ID: com.itzmnyzzz.ruios
+          IOS_BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          chmod +x scripts/bootstrap.sh scripts/build-ios.sh
+          ./scripts/bootstrap.sh
+          ./scripts/build-ios.sh
+
+      - name: Verify IPA contents
+        run: |
+          IPA=$(find sources/rustudio-upstream/target/ios -maxdepth 1 -name 'rustudio-*-ios.ipa' -print -quit)
+          test -n "$IPA"
+          test -f "$IPA"
+          unzip -l "$IPA" | grep -q 'Payload/Rustudio.app/Rustudio'
+          unzip -l "$IPA" | grep -q 'Payload/Rustudio.app/Assets.car'
+          unzip -p "$IPA" Payload/Rustudio.app/Info.plist > /tmp/ruios-Info.plist
+          plutil -extract CFBundleDisplayName raw /tmp/ruios-Info.plist | grep -qx 'RuiOS'
+          plutil -extract CFBundleIdentifier raw /tmp/ruios-Info.plist | grep -qx 'com.itzmnyzzz.ruios'
+
+      - name: Upload RuiOS IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: ruios-ios-ipa
+          path: sources/rustudio-upstream/target/ios/rustudio-*-ios.ipa
+          if-no-files-found: error
+          retention-days: 14

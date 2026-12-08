@@ -1,39 +1,62 @@
 # RuiOS
 
-RuiOS is a maintained, branded workspace for the Rustudio-based Roblox place editor.
-
-This repository keeps the platform sources pinned and separate so Android-specific engine changes do not silently overwrite the iOS bridge or iOS build configuration.
+RuiOS is a branded iOS/iPadOS build layer for the Rustudio Roblox editor, with the Android Rustudio fork preserved alongside the upstream source.
 
 ## Source layout
 
-- `runtime/android` — [GoyDevv/Rustudio-Android](https://github.com/GoyDevv/Rustudio-Android), pinned to commit `643521a4d955eee71f09c64f8d213a0286d228c9`.
-- `runtime/ios-upstream` — [rustudio-org/rustudio](https://github.com/rustudio-org/rustudio), pinned to commit `b4a42338a54638434e524ca5ad2a96285d0176b5`. This source contains the iOS/iPadOS project, UIKit bridge, and IPA workflow.
+- **sources/rustudio-upstream** — official Rustudio source, pinned to `b4a42338a54638434e524ca5ad2a96285d0176b5`. This contains the iOS host app, Rust engine, document bridge, Assistant and IPA build script.
+- **sources/android-fork** — GoyDevv's Android fork, pinned to `643521a4d955eee71f09c64f8d213a0286d228c9`. Its Android-specific backend, platform code and license remain intact.
 
-These are Git submodules, not copied files. Clone with `git clone --recurse-submodules https://github.com/itzmnyzzzXD/ruios.git`, or run `git submodule update --init --recursive` after cloning.
+These are intentionally separate Git submodules. The Android fork and upstream have diverged; flattening one over the other would discard platform-specific changes and make it harder to trace upstream fixes. RuiOS applies its branding and UI changes reproducibly to the iOS working tree at build time.
 
-## RuiOS changes
+## Get the full source
 
-The `branding/`, `scripts/`, and `.github/workflows/` directories in this repository hold RuiOS-owned changes and build automation. The iOS build wrapper applies branding to a temporary working copy of the upstream iOS source before compiling; it does not rename internal Rust crate symbols or edit the pinned upstream repository.
+Clone with submodules:
 
-## Roblox file formats
+    git clone --recurse-submodules https://github.com/itzmnyzzzXD/ruios.git
+    cd ruios
 
-The upstream document layer recognizes standard Roblox file formats:
+Or, from an existing clone:
 
-- Places: `.rbxl` (binary) and `.rbxlx` (XML)
-- Models: `.rbxm` (binary) and `.rbxmx` (XML)
+    ./scripts/bootstrap.sh
 
-The spelling `.rblxl` is not a standard Roblox extension; this repository validates the standard `.rbxl` spelling and its XML counterpart `.rbxlx`. The iOS document picker also registers these formats.
+## Build an unsigned/sideloadable iOS IPA
 
-## iOS / iPadOS
+Requirements: macOS with Xcode command-line tools, Rust stable, Python 3, XcodeGen and librsvg.
 
-The iOS app lives in the official upstream submodule under `runtime/ios-upstream/tools/ios`. A macOS GitHub Actions runner is required to compile its Rust static library and Xcode project. Use the **RuiOS iOS IPA** workflow to build an unsigned/ad-hoc-signed sideloading IPA. This is not an App Store-signed build.
+    brew install xcodegen librsvg
+    rustup toolchain install stable
+    ./scripts/build-ios.sh
+
+The script renders the RuiOS icon, applies the RuiOS app identity and theme, adds the AI endpoint presets, checks the Roblox document declarations, and invokes the upstream iOS bundle builder. The IPA is written under:
+
+    sources/rustudio-upstream/target/ios/
+
+The bundle is unsigned for App Store distribution. It is intended to be signed by a sideloading tool with the user's own signing identity before installation. No Apple certificate or provisioning profile is included.
+
+The GitHub Actions workflow also builds the device IPA on pushes to main and on manual dispatch, then uploads it as the **ruios-ios-ipa** artifact.
+
+## Roblox files
+
+RuiOS registers and accepts all four standard Roblox place/model extensions:
+
+- `.rbxl` — binary place
+- `.rbxlx` — XML place
+- `.rbxm` — binary model
+- `.rbxmx` — XML model
+
+The upstream iOS bridge already imports those extensions from the Files app and moves incoming documents into its Imported folder. The RuiOS preparation script preserves and verifies those declarations.
 
 ## AI providers
 
-The upstream assistant already supports Roblox Assistant, Anthropic, OpenAI-compatible Chat Completions, and Google Gemini. Its OpenAI-compatible endpoint can connect to services such as Groq, OpenRouter, DeepSeek, Together, Cerebras, and compatible local servers by setting the provider's base URL, API key, and model. RuiOS keeps API keys user-supplied; never commit keys to this repository.
+The Assistant keeps its existing OpenAI-compatible request implementation. RuiOS adds one-tap endpoint presets for OpenAI, Groq, OpenRouter, DeepSeek, Together AI, Fireworks, Cerebras, Mistral, xAI, NVIDIA NIM and local Ollama. The selected service still uses the existing API-key and model fields; select the model exposed by that service's models endpoint. The preset only sets the endpoint URL and does not supply an API key.
 
-## Licensing and attribution
+Anthropic and Google Gemini remain separate built-in providers.
 
-This project combines GPL-licensed upstream projects. The Android fork identifies its modifications as **GPL-3.0-or-later**; the official upstream identifies its work as **GPL-3.0-only**. Each source keeps its own license and attribution files in its submodule. RuiOS's own modifications are distributed under GPL-3.0-or-later. See `LICENSE` and each submodule's license for the applicable terms.
+## RuiOS visual identity
 
-RuiOS is independent and is not affiliated with, endorsed by, or supported by Roblox Corporation.
+The app icon source is in **branding/RuiOS-AppIcon.svg**. The build script renders it as the 1024×1024 iOS app icon. The global editor palette is changed to the RuiOS Midnight charcoal/violet theme while leaving the engine's editing, rendering, physics and file-format logic in the upstream source.
+
+## License and attribution
+
+The Android fork and upstream source retain their original license and attribution files inside their respective submodules. Do not remove those notices when making or distributing a derived build. See **LICENSES/README.md**.
